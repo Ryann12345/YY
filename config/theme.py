@@ -372,49 +372,50 @@ QCalendarWidget QToolButton:hover {{
 
 /* --- 表格样式 --- */
 QTableWidget {{
-    background-color: {COLORS["bg_primary"]};
-    border: 1px solid {COLORS["border_color"]};
-    border-radius: {CARD["radius"]}px;
-    gridline-color: {COLORS["border_color_light"]};
-    selection-background-color: {COLORS["primary_lighter"]};
-    selection-color: {COLORS["text_primary"]};
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    gridline-color: transparent;
+    selection-background-color: #EFF6FF;
+    selection-color: #0F172A;
     outline: none;
 }}
 
 QTableWidget::item {{
-    padding: 12px 8px;
-    border-bottom: 1px solid {COLORS["border_color_light"]};
+    padding: 14px 16px;
+    border-bottom: 1px solid #F1F5F9;
+    font-size: 14px;
+    color: #0F172A;
 }}
 
 QTableWidget::item:selected {{
-    background-color: {COLORS["primary_lighter"]};
-    color: {COLORS["text_primary"]};
+    background-color: #EFF6FF;
+    color: #0F172A;
 }}
 
 QTableWidget::item:hover {{
-    background-color: {COLORS["bg_tertiary"]};
+    background-color: #F8FAFC;
 }}
 
 QHeaderView::section {{
-    background-color: {COLORS["bg_secondary"]};
-    color: {COLORS["text_secondary"]};
-    padding: 14px 12px;
+    background-color: #F8FAFC;
+    color: #475569;
+    padding: 16px 16px;
     border: none;
-    border-bottom: 1px solid {COLORS["border_color"]};
+    border-bottom: 2px solid #E2E8F0;
     font-weight: 600;
     text-align: left;
-    font-size: {TYPOGRAPHY["font_size_sm"]}px;
-    text-transform: none;
+    font-size: 13px;
 }}
 
 QHeaderView::section:hover {{
-    background-color: {COLORS["bg_tertiary"]};
+    background-color: #F1F5F9;
 }}
 
 QTableWidget QTableCornerButton::section {{
-    background-color: {COLORS["bg_secondary"]};
+    background-color: #F8FAFC;
     border: none;
-    border-bottom: 1px solid {COLORS["border_color"]};
+    border-bottom: 2px solid #E2E8F0;
 }}
 
 /* --- 对话框样式 --- */
@@ -503,10 +504,11 @@ QGroupBox::title {{
 }}
 
 #StatusBadge {{
-    border-radius: 14px;
-    padding: 4px 12px;
-    font-size: {TYPOGRAPHY["font_size_sm"]}px;
+    border-radius: 16px;
+    padding: 6px 16px;
+    font-size: 13px;
     font-weight: 600;
+    min-width: 60px;
 }}
 
 #SeatCard {{
@@ -666,29 +668,29 @@ def get_status_badge_style(state):
     
     style_map = {
         RESERVATION_STATES["PENDING"]: {
-            "bg": COLORS["warning_lighter"],
-            "text": COLORS["warning"],
-            "border": COLORS["warning_light"],
+            "bg": "#FEF3C7",
+            "text": "#92400E",
+            "border": "#F59E0B",
         },
         RESERVATION_STATES["CHECKED_IN"]: {
-            "bg": COLORS["primary_lighter"],
-            "text": COLORS["primary"],
-            "border": COLORS["primary_light"],
+            "bg": "#DBEAFE",
+            "text": "#1E40AF",
+            "border": "#3B82F6",
         },
         RESERVATION_STATES["COMPLETED"]: {
-            "bg": COLORS["success_lighter"],
-            "text": COLORS["success"],
-            "border": COLORS["success_light"],
+            "bg": "#D1FAE5",
+            "text": "#065F46",
+            "border": "#10B981",
         },
         RESERVATION_STATES["TIMEOUT"]: {
-            "bg": COLORS["danger_lighter"],
-            "text": COLORS["danger"],
-            "border": COLORS["danger_light"],
+            "bg": "#FEE2E2",
+            "text": "#991B1B",
+            "border": "#EF4444",
         },
         RESERVATION_STATES["CANCELLED"]: {
-            "bg": COLORS["bg_tertiary"],
-            "text": COLORS["text_secondary"],
-            "border": COLORS["border_color"],
+            "bg": "#F3F4F6",
+            "text": "#4B5563",
+            "border": "#9CA3AF",
         },
     }
     
@@ -698,6 +700,10 @@ def get_status_badge_style(state):
 #StatusBadge {{
     background-color: {colors["bg"]};
     color: {colors["text"]};
-    border: 1px solid {colors["border"]};
+    border: 2px solid {colors["border"]};
+    border-radius: 16px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: 600;
 }}
 """
