@@ -5,18 +5,42 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QFrame, QTableWidget, QTableWidgetItem, QHeaderView,
     QPushButton, QComboBox, QDateEdit, QLineEdit,
-    QGroupBox, QMessageBox, QAbstractItemView
+    QGroupBox, QMessageBox, QAbstractItemView, QSizePolicy
 )
 from PySide6.QtCore import Qt, QDate, QSize
 from PySide6.QtGui import QFont, QColor
 
-from config.settings import COLORS, RESERVATION_STATES
+from config.settings import COLORS, RESERVATION_STATES, CARD, TYPOGRAPHY
 from database.db_manager import db_manager
 from services.seat_service import reservation_service, seat_service
 from config.theme import get_status_badge_style
-from utils.helpers import StatusDisplay, DateTimeHelper
+from utils.helpers import StatusDisplay, DateTimeHelper, TextHelper
 from utils.toast import Toast
 from utils.dialogs import show_confirm, show_message
+
+
+class CardFrame(QFrame):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("CardContainer")
+        self.setStyleSheet(f"""
+            #CardContainer {{
+                background-color: {COLORS["bg_primary"]};
+                border-radius: {CARD["radius"]}px;
+                border: 1px solid {COLORS["border_color"]};
+            }}
+        """)
+
+
+class SectionTitle(QLabel):
+    def __init__(self, text: str, parent=None):
+        super().__init__(text, parent)
+        self.setStyleSheet(f"""
+            font-size: {TYPOGRAPHY["font_size_xl"]}px;
+            font-weight: 700;
+            color: {COLORS["text_primary"]};
+            padding: 0px;
+        """)
 
 
 class RecordsPage(QWidget):
@@ -29,62 +53,125 @@ class RecordsPage(QWidget):
     
     def _init_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 24, 32, 24)
+        layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(20)
         
-        filter_group = QGroupBox("筛选条件")
-        filter_group.setStyleSheet(f"""
-            QGroupBox {{
-                border: 1px solid {COLORS["border_color"]};
-                border-radius: 8px;
-                margin-top: 16px;
-                padding-top: 16px;
-                font-weight: bold;
-            }}
-            QGroupBox::title {{
-                subcontrol-origin: margin;
-                subcontrol-position: top left;
-                left: 16px;
-                padding: 0 8px;
-                background-color: {COLORS["bg_secondary"]};
+        filter_card = CardFrame()
+        filter_inner_layout = QVBoxLayout(filter_card)
+        filter_inner_layout.setContentsMargins(20, 16, 20, 16)
+        filter_inner_layout.setSpacing(12)
+        
+        filter_header = QHBoxLayout()
+        filter_title = SectionTitle("筛选条件")
+        filter_header.addWidget(filter_title)
+        filter_header.addStretch()
+        
+        filter_hint = QLabel("支持多条件组合筛选，点击查询按钮获取结果")
+        filter_hint.setStyleSheet(f"""
+            font-size: {TYPOGRAPHY["font_size_sm"]}px;
+            color: {COLORS["text_tertiary"]};
+        """)
+        filter_header.addWidget(filter_hint)
+        
+        filter_inner_layout.addLayout(filter_header)
+        
+        filter_separator = QFrame()
+        filter_separator.setFrameShape(QFrame.HLine)
+        filter_separator.setStyleSheet(f"""
+            QFrame {{
+                background-color: {COLORS["border_color"]};
+                border: none;
+                max-height: 1px;
             }}
         """)
+        filter_inner_layout.addWidget(filter_separator)
         
-        filter_layout = QHBoxLayout(filter_group)
-        filter_layout.setContentsMargins(20, 16, 20, 16)
-        filter_layout.setSpacing(16)
+        filter_row_1 = QHBoxLayout()
+        filter_row_1.setSpacing(16)
         
-        date_from_label = QLabel("日期从：")
+        date_section = QHBoxLayout()
+        date_section.setSpacing(8)
+        
+        date_from_label = QLabel("日期：")
+        date_from_label.setStyleSheet(f"""
+            font-size: {TYPOGRAPHY["font_size_base"]}px;
+            color: {COLORS["text_secondary"]};
+            font-weight: 500;
+        """)
+        date_section.addWidget(date_from_label)
+        
         self._date_from = QDateEdit()
         self._date_from.setCalendarPopup(True)
         self._date_from.setDate(QDate.currentDate().addDays(-30))
         self._date_from.setDisplayFormat("yyyy-MM-dd")
-        filter_layout.addWidget(date_from_label)
-        filter_layout.addWidget(self._date_from)
+        self._date_from.setMinimumWidth(110)
+        date_section.addWidget(self._date_from)
         
-        date_to_label = QLabel("至：")
+        date_to_label = QLabel("至")
+        date_to_label.setStyleSheet(f"""
+            color: {COLORS["text_tertiary"]};
+            font-size: {TYPOGRAPHY["font_size_sm"]}px;
+        """)
+        date_section.addWidget(date_to_label)
+        
         self._date_to = QDateEdit()
         self._date_to.setCalendarPopup(True)
         self._date_to.setDate(QDate.currentDate())
         self._date_to.setDisplayFormat("yyyy-MM-dd")
-        filter_layout.addWidget(date_to_label)
-        filter_layout.addWidget(self._date_to)
+        self._date_to.setMinimumWidth(110)
+        date_section.addWidget(self._date_to)
+        
+        filter_row_1.addLayout(date_section)
+        
+        seat_section = QHBoxLayout()
+        seat_section.setSpacing(8)
         
         seat_label = QLabel("座位：")
+        seat_label.setStyleSheet(f"""
+            font-size: {TYPOGRAPHY["font_size_base"]}px;
+            color: {COLORS["text_secondary"]};
+            font-weight: 500;
+        """)
+        seat_section.addWidget(seat_label)
+        
         self._seat_filter = QLineEdit()
         self._seat_filter.setPlaceholderText("座位编号")
         self._seat_filter.setMaximumWidth(100)
-        filter_layout.addWidget(seat_label)
-        filter_layout.addWidget(self._seat_filter)
+        self._seat_filter.setMinimumWidth(80)
+        seat_section.addWidget(self._seat_filter)
+        
+        filter_row_1.addLayout(seat_section)
+        
+        user_section = QHBoxLayout()
+        user_section.setSpacing(8)
         
         user_label = QLabel("用户：")
+        user_label.setStyleSheet(f"""
+            font-size: {TYPOGRAPHY["font_size_base"]}px;
+            color: {COLORS["text_secondary"]};
+            font-weight: 500;
+        """)
+        user_section.addWidget(user_label)
+        
         self._user_filter = QLineEdit()
         self._user_filter.setPlaceholderText("预约人姓名")
         self._user_filter.setMaximumWidth(100)
-        filter_layout.addWidget(user_label)
-        filter_layout.addWidget(self._user_filter)
+        self._user_filter.setMinimumWidth(80)
+        user_section.addWidget(self._user_filter)
+        
+        filter_row_1.addLayout(user_section)
+        
+        status_section = QHBoxLayout()
+        status_section.setSpacing(8)
         
         status_label = QLabel("状态：")
+        status_label.setStyleSheet(f"""
+            font-size: {TYPOGRAPHY["font_size_base"]}px;
+            color: {COLORS["text_secondary"]};
+            font-weight: 500;
+        """)
+        status_section.addWidget(status_label)
+        
         self._status_filter = QComboBox()
         self._status_filter.addItem("全部状态", "")
         self._status_filter.addItem("已预约", RESERVATION_STATES["PENDING"])
@@ -92,47 +179,91 @@ class RecordsPage(QWidget):
         self._status_filter.addItem("已完成", RESERVATION_STATES["COMPLETED"])
         self._status_filter.addItem("已超时", RESERVATION_STATES["TIMEOUT"])
         self._status_filter.addItem("已取消", RESERVATION_STATES["CANCELLED"])
-        filter_layout.addWidget(status_label)
-        filter_layout.addWidget(self._status_filter)
+        self._status_filter.setMinimumWidth(100)
+        status_section.addWidget(self._status_filter)
         
-        filter_layout.addStretch()
+        filter_row_1.addLayout(status_section)
         
-        self._search_btn = QPushButton("查询")
+        filter_row_1.addStretch()
+        
+        filter_inner_layout.addLayout(filter_row_1)
+        
+        filter_row_2 = QHBoxLayout()
+        filter_row_2.setSpacing(12)
+        
+        filter_row_2.addStretch()
+        
+        self._search_btn = QPushButton("🔍 查询")
         self._search_btn.setObjectName("PrimaryBtn")
         self._search_btn.setCursor(Qt.PointingHandCursor)
         self._search_btn.clicked.connect(self.refresh)
-        filter_layout.addWidget(self._search_btn)
+        self._search_btn.setMinimumWidth(90)
+        filter_row_2.addWidget(self._search_btn)
         
-        self._reset_btn = QPushButton("重置")
+        self._reset_btn = QPushButton("↺ 重置")
         self._reset_btn.setObjectName("SecondaryBtn")
         self._reset_btn.setCursor(Qt.PointingHandCursor)
         self._reset_btn.clicked.connect(self._reset_filters)
-        filter_layout.addWidget(self._reset_btn)
+        self._reset_btn.setMinimumWidth(80)
+        filter_row_2.addWidget(self._reset_btn)
         
-        layout.addWidget(filter_group)
+        filter_inner_layout.addLayout(filter_row_2)
         
-        table_toolbar = QHBoxLayout()
-        table_toolbar.setSpacing(12)
+        layout.addWidget(filter_card)
+        
+        table_card = CardFrame()
+        table_inner_layout = QVBoxLayout(table_card)
+        table_inner_layout.setContentsMargins(0, 0, 0, 0)
+        table_inner_layout.setSpacing(0)
+        
+        table_header = QHBoxLayout()
+        table_header.setContentsMargins(20, 16, 20, 12)
+        
+        table_title = SectionTitle("预约记录")
+        table_header.addWidget(table_title)
+        
+        table_header.addStretch()
         
         self._count_label = QLabel("共 0 条记录")
-        self._count_label.setStyleSheet(f"color: {COLORS['text_secondary']}; font-size: 13px;")
-        table_toolbar.addWidget(self._count_label)
+        self._count_label.setStyleSheet(f"""
+            font-size: {TYPOGRAPHY["font_size_base"]}px;
+            color: {COLORS["text_secondary"]};
+            font-weight: 500;
+        """)
+        table_header.addWidget(self._count_label)
         
-        table_toolbar.addStretch()
+        action_separator = QLabel("|")
+        action_separator.setStyleSheet(f"color: {COLORS['border_color']}; margin: 0 8px;")
+        table_header.addWidget(action_separator)
         
         self._cancel_btn = QPushButton("取消预约")
+        self._cancel_btn.setObjectName("SmallBtn")
         self._cancel_btn.setObjectName("WarningBtn")
         self._cancel_btn.setCursor(Qt.PointingHandCursor)
         self._cancel_btn.clicked.connect(self._cancel_selected)
-        table_toolbar.addWidget(self._cancel_btn)
+        self._cancel_btn.setMinimumWidth(80)
+        table_header.addWidget(self._cancel_btn)
         
         self._delete_btn = QPushButton("删除记录")
+        self._delete_btn.setObjectName("SmallBtn")
         self._delete_btn.setObjectName("DangerBtn")
         self._delete_btn.setCursor(Qt.PointingHandCursor)
         self._delete_btn.clicked.connect(self._delete_selected)
-        table_toolbar.addWidget(self._delete_btn)
+        self._delete_btn.setMinimumWidth(80)
+        table_header.addWidget(self._delete_btn)
         
-        layout.addLayout(table_toolbar)
+        table_inner_layout.addLayout(table_header)
+        
+        table_separator = QFrame()
+        table_separator.setFrameShape(QFrame.HLine)
+        table_separator.setStyleSheet(f"""
+            QFrame {{
+                background-color: {COLORS["border_color"]};
+                border: none;
+                max-height: 1px;
+            }}
+        """)
+        table_inner_layout.addWidget(table_separator)
         
         self._table = QTableWidget()
         self._table.setObjectName("ContentContainer")
@@ -143,23 +274,58 @@ class RecordsPage(QWidget):
         self._table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self._table.setSelectionMode(QAbstractItemView.SingleSelection)
         self._table.setAlternatingRowColors(True)
-        self._table.verticalHeader().setDefaultSectionSize(44)
+        self._table.verticalHeader().setDefaultSectionSize(48)
         self._table.horizontalHeader().setStretchLastSection(True)
         self._table.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive)
+        self._table.setShowGrid(False)
+        self._table.verticalHeader().setVisible(False)
         
-        self._table.setColumnWidth(0, 50)
-        self._table.setColumnWidth(1, 80)
-        self._table.setColumnWidth(2, 90)
+        self._table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Fixed)
+        self._table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Fixed)
+        self._table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Fixed)
+        self._table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Fixed)
+        self._table.horizontalHeader().setSectionResizeMode(4, QHeaderView.Fixed)
+        self._table.horizontalHeader().setSectionResizeMode(5, QHeaderView.Fixed)
+        self._table.horizontalHeader().setSectionResizeMode(6, QHeaderView.Fixed)
+        self._table.horizontalHeader().setSectionResizeMode(7, QHeaderView.Fixed)
+        
+        self._table.setColumnWidth(0, 60)
+        self._table.setColumnWidth(1, 90)
+        self._table.setColumnWidth(2, 100)
         self._table.setColumnWidth(3, 120)
-        self._table.setColumnWidth(4, 100)
-        self._table.setColumnWidth(5, 130)
-        self._table.setColumnWidth(6, 90)
-        self._table.setColumnWidth(7, 130)
-        self._table.setColumnWidth(8, 80)
+        self._table.setColumnWidth(4, 110)
+        self._table.setColumnWidth(5, 150)
+        self._table.setColumnWidth(6, 100)
+        self._table.setColumnWidth(7, 140)
+        
+        self._table.setStyleSheet(f"""
+            QTableWidget {{
+                background-color: {COLORS["bg_primary"]};
+                border: none;
+                border-radius: 0px 0px {CARD["radius"]}px {CARD["radius"]}px;
+                gridline-color: {COLORS["border_color_light"]};
+                selection-background-color: {COLORS["primary_lighter"]};
+                selection-color: {COLORS["text_primary"]};
+                outline: none;
+            }}
+            QTableWidget::item {{
+                padding: 8px 12px;
+                border-bottom: 1px solid {COLORS["border_color_light"]};
+            }}
+            QTableWidget::item:selected {{
+                background-color: {COLORS["primary_lighter"]};
+                color: {COLORS["text_primary"]};
+            }}
+            QTableWidget::item:hover {{
+                background-color: {COLORS["bg_tertiary"]};
+            }}
+        """)
         
         self._table.itemClicked.connect(self._on_item_clicked)
         
-        layout.addWidget(self._table, 1)
+        table_inner_layout.addWidget(self._table, 1)
+        
+        layout.addWidget(table_card, 1)
     
     def _get_filters(self) -> Dict:
         filters = {}
@@ -206,21 +372,27 @@ class RecordsPage(QWidget):
             id_item = QTableWidgetItem(str(record.get('id', '')))
             id_item.setData(Qt.UserRole, record.get('id'))
             id_item.setTextAlignment(Qt.AlignCenter)
+            id_item.setForeground(QColor(COLORS["text_tertiary"]))
             self._table.setItem(row_idx, 0, id_item)
             
             seat_item = QTableWidgetItem(record.get('seat_number', ''))
             seat_item.setTextAlignment(Qt.AlignCenter)
+            seat_item.setForeground(QColor(COLORS["text_primary"]))
+            seat_item.setFont(QFont("Microsoft YaHei", weight=QFont.Medium))
             self._table.setItem(row_idx, 1, seat_item)
             
             name_item = QTableWidgetItem(record.get('user_name', ''))
+            name_item.setForeground(QColor(COLORS["text_primary"]))
             self._table.setItem(row_idx, 2, name_item)
             
             contact = TextHelper.format_contact(record.get('user_contact', ''))
             contact_item = QTableWidgetItem(contact)
+            contact_item.setForeground(QColor(COLORS["text_secondary"]))
             self._table.setItem(row_idx, 3, contact_item)
             
             date_item = QTableWidgetItem(DateTimeHelper.format_date(record.get('reservation_date', '')))
             date_item.setTextAlignment(Qt.AlignCenter)
+            date_item.setForeground(QColor(COLORS["text_secondary"]))
             self._table.setItem(row_idx, 4, date_item)
             
             start_t = DateTimeHelper.format_time(record.get('start_time', ''))
@@ -228,6 +400,7 @@ class RecordsPage(QWidget):
             time_str = f"{start_t} - {end_t}"
             time_item = QTableWidgetItem(time_str)
             time_item.setTextAlignment(Qt.AlignCenter)
+            time_item.setForeground(QColor(COLORS["text_secondary"]))
             self._table.setItem(row_idx, 5, time_item)
             
             status = record.get('status', '')
@@ -235,7 +408,7 @@ class RecordsPage(QWidget):
             
             status_widget = QWidget()
             status_layout = QHBoxLayout(status_widget)
-            status_layout.setContentsMargins(8, 4, 8, 4)
+            status_layout.setContentsMargins(8, 6, 8, 6)
             status_layout.setAlignment(Qt.AlignCenter)
             
             status_label = QLabel(status_display)
@@ -250,15 +423,21 @@ class RecordsPage(QWidget):
             checkin_str = DateTimeHelper.format_datetime(checkin_time) if checkin_time else "未签到"
             checkin_item = QTableWidgetItem(checkin_str)
             checkin_item.setTextAlignment(Qt.AlignCenter)
+            if checkin_time:
+                checkin_item.setForeground(QColor(COLORS["text_secondary"]))
+            else:
+                checkin_item.setForeground(QColor(COLORS["text_tertiary"]))
             self._table.setItem(row_idx, 7, checkin_item)
             
             action_widget = QWidget()
             action_layout = QHBoxLayout(action_widget)
-            action_layout.setContentsMargins(4, 4, 4, 4)
+            action_layout.setContentsMargins(8, 6, 8, 6)
             action_layout.setAlignment(Qt.AlignCenter)
+            action_layout.setSpacing(8)
             
             detail_btn = QPushButton("详情")
             detail_btn.setObjectName("SmallBtn")
+            detail_btn.setObjectName("SecondaryBtn")
             detail_btn.setCursor(Qt.PointingHandCursor)
             detail_btn.setMaximumWidth(60)
             detail_btn.clicked.connect(lambda checked, r=record: self._show_detail(r))
@@ -349,6 +528,3 @@ class RecordsPage(QWidget):
                 self.refresh()
             except Exception as e:
                 Toast.error(self, f"删除失败：{str(e)}")
-
-
-from utils.helpers import TextHelper
