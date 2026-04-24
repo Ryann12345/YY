@@ -176,7 +176,7 @@ class StatisticsPage(QWidget):
             }}
         """)
         time_chart_container_layout = QVBoxLayout(time_chart_container)
-        time_chart_container_layout.setContentsMargins(12, 12, 12, 12)
+        time_chart_container_layout.setContentsMargins(4, 4, 4, 4)
         
         self._time_chart_view = self._create_chart_view("时段分布")
         time_chart_container_layout.addWidget(self._time_chart_view, 1)
@@ -225,7 +225,7 @@ class StatisticsPage(QWidget):
             }}
         """)
         status_chart_container_layout = QVBoxLayout(status_chart_container)
-        status_chart_container_layout.setContentsMargins(12, 12, 12, 12)
+        status_chart_container_layout.setContentsMargins(4, 4, 4, 4)
         
         self._status_chart_view = self._create_chart_view("状态分布", is_pie=True)
         status_chart_container_layout.addWidget(self._status_chart_view, 1)
@@ -327,7 +327,7 @@ class StatisticsPage(QWidget):
         
         chart_view = QChartView(chart)
         chart_view.setRenderHint(QPainter.Antialiasing)
-        chart_view.setMinimumHeight(300)
+        chart_view.setMinimumHeight(320)
         chart_view.setBackgroundBrush(QBrush(QColor(COLORS["bg_secondary"])))
         
         chart_view.setStyleSheet(f"""
@@ -396,7 +396,7 @@ class StatisticsPage(QWidget):
         series.attachAxis(axis_y)
         
         chart.legend().setVisible(False)
-        chart.setMargins(QMargins(8, 8, 8, 8))
+        chart.setMargins(QMargins(2, 2, 2, 2))
     
     def _create_status_chart(self, status_counts: Dict[str, int]):
         chart = self._status_chart_view.chart()
@@ -448,7 +448,7 @@ class StatisticsPage(QWidget):
         legend.setLabelColor(QColor(COLORS["text_secondary"]))
         legend.setBackgroundVisible(False)
         
-        chart.setMargins(QMargins(8, 8, 8, 8))
+        chart.setMargins(QMargins(2, 2, 2, 2))
     
     def _on_date_changed(self, new_date: QDate):
         self.refresh()

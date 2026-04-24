@@ -53,6 +53,7 @@ class TabButton(QPushButton):
         self._init_ui()
     
     def _init_ui(self):
+        self.setText(self._text)
         self.setCursor(Qt.PointingHandCursor)
         self.setMinimumHeight(44)
         self.setMinimumWidth(120)
@@ -420,7 +421,7 @@ class AdminPage(QWidget):
         self._seats_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self._seats_table.setSelectionMode(QAbstractItemView.SingleSelection)
         self._seats_table.setAlternatingRowColors(False)
-        self._seats_table.verticalHeader().setDefaultSectionSize(52)
+        self._seats_table.verticalHeader().setDefaultSectionSize(64)
         self._seats_table.horizontalHeader().setStretchLastSection(True)
         self._seats_table.setShowGrid(False)
         self._seats_table.verticalHeader().setVisible(False)
@@ -435,7 +436,7 @@ class AdminPage(QWidget):
         self._seats_table.setColumnWidth(1, 110)
         self._seats_table.setColumnWidth(2, 80)
         self._seats_table.setColumnWidth(3, 100)
-        self._seats_table.setColumnWidth(4, 120)
+        self._seats_table.setColumnWidth(4, 150)
         
         self._seats_table.setStyleSheet(f"""
             QTableWidget {{
@@ -567,23 +568,28 @@ class AdminPage(QWidget):
             is_locked = seat.get('is_locked', 0)
             
             status_widget = QWidget()
+            status_widget.setMinimumHeight(60)
             status_layout = QHBoxLayout(status_widget)
-            status_layout.setContentsMargins(8, 6, 8, 6)
+            status_layout.setContentsMargins(4, 0, 4, 0)
             status_layout.setAlignment(Qt.AlignCenter)
+            status_layout.setSpacing(0)
             
             if is_locked:
                 status_label = QLabel("已锁定")
                 status_label.setObjectName("StatusBadge")
                 status_label.setAlignment(Qt.AlignCenter)
                 status_label.setMinimumWidth(75)
-                status_label.setMinimumHeight(30)
+                status_label.setMaximumWidth(75)
+                status_label.setMinimumHeight(34)
+                status_label.setMaximumHeight(34)
+                status_label.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
                 status_label.setStyleSheet(f"""
                     #StatusBadge {{
                         background-color: #FEE2E2;
                         color: #991B1B;
                         border: 2px solid #EF4444;
                         border-radius: 16px;
-                        padding: 6px 14px;
+                        padding: 6px 12px;
                         font-size: 13px;
                         font-weight: 600;
                     }}
@@ -593,14 +599,17 @@ class AdminPage(QWidget):
                 status_label.setObjectName("StatusBadge")
                 status_label.setAlignment(Qt.AlignCenter)
                 status_label.setMinimumWidth(75)
-                status_label.setMinimumHeight(30)
+                status_label.setMaximumWidth(75)
+                status_label.setMinimumHeight(34)
+                status_label.setMaximumHeight(34)
+                status_label.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
                 status_label.setStyleSheet(f"""
                     #StatusBadge {{
                         background-color: #D1FAE5;
                         color: #065F46;
                         border: 2px solid #10B981;
                         border-radius: 16px;
-                        padding: 6px 14px;
+                        padding: 6px 12px;
                         font-size: 13px;
                         font-weight: 600;
                     }}
@@ -610,25 +619,32 @@ class AdminPage(QWidget):
             self._seats_table.setCellWidget(row_idx, 4, status_widget)
             
             action_widget = QWidget()
+            action_widget.setMinimumHeight(60)
             action_layout = QHBoxLayout(action_widget)
-            action_layout.setContentsMargins(8, 6, 8, 6)
-            action_layout.setSpacing(10)
+            action_layout.setContentsMargins(4, 0, 4, 0)
+            action_layout.setSpacing(8)
             action_layout.setAlignment(Qt.AlignCenter)
             
             if is_locked:
                 unlock_btn = QPushButton("解锁")
                 unlock_btn.setObjectName("SuccessBtn")
                 unlock_btn.setCursor(Qt.PointingHandCursor)
-                unlock_btn.setMinimumWidth(75)
-                unlock_btn.setMinimumHeight(32)
+                unlock_btn.setMinimumWidth(70)
+                unlock_btn.setMaximumWidth(70)
+                unlock_btn.setMinimumHeight(34)
+                unlock_btn.setMaximumHeight(34)
+                unlock_btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
                 unlock_btn.clicked.connect(lambda checked, s=seat: self._toggle_lock(s, False))
                 action_layout.addWidget(unlock_btn)
             else:
                 lock_btn = QPushButton("锁定")
                 lock_btn.setObjectName("WarningBtn")
                 lock_btn.setCursor(Qt.PointingHandCursor)
-                lock_btn.setMinimumWidth(75)
-                lock_btn.setMinimumHeight(32)
+                lock_btn.setMinimumWidth(70)
+                lock_btn.setMaximumWidth(70)
+                lock_btn.setMinimumHeight(34)
+                lock_btn.setMaximumHeight(34)
+                lock_btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
                 lock_btn.clicked.connect(lambda checked, s=seat: self._toggle_lock(s, True))
                 action_layout.addWidget(lock_btn)
             
