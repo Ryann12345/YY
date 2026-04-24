@@ -5,20 +5,92 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QFrame, QTableWidget, QTableWidgetItem, QHeaderView,
     QPushButton, QComboBox, QLineEdit, QSpinBox,
-    QGroupBox, QFormLayout, QMessageBox, QAbstractItemView,
-    QTabWidget, QStackedWidget
+    QMessageBox, QAbstractItemView,
+    QStackedWidget, QSizePolicy
 )
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QFont, QColor
 
-from config.settings import COLORS, STATES
+from config.settings import COLORS, STATES, CARD, TYPOGRAPHY
 from database.db_manager import db_manager
 from services.seat_service import seat_service
 from widgets.stat_card import StatCard
-from widgets.seat_card import SeatStatusLegend
 from utils.toast import Toast
 from utils.dialogs import show_confirm, show_message, BaseDialog
 from utils.helpers import DateTimeHelper
+
+
+class CardFrame(QFrame):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("CardContainer")
+        self.setStyleSheet(f"""
+            #CardContainer {{
+                background-color: {COLORS["bg_primary"]};
+                border-radius: {CARD["radius"]}px;
+                border: 1px solid {COLORS["border_color"]};
+            }}
+        """)
+
+
+class SectionTitle(QLabel):
+    def __init__(self, text: str, parent=None):
+        super().__init__(text, parent)
+        self.setStyleSheet(f"""
+            font-size: {TYPOGRAPHY["font_size_xl"]}px;
+            font-weight: 700;
+            color: {COLORS["text_primary"]};
+            padding: 0px;
+        """)
+
+
+class TabButton(QPushButton):
+    def __init__(self, text: str, icon: str = "", parent=None):
+        super().__init__(parent)
+        self._text = text
+        self._icon = icon
+        self._is_active = False
+        self._init_ui()
+    
+    def _init_ui(self):
+        self.setCursor(Qt.PointingHandCursor)
+        self.setMinimumHeight(44)
+        self.setMinimumWidth(120)
+        self._update_style()
+    
+    def set_active(self, active: bool):
+        self._is_active = active
+        self._update_style()
+    
+    def _update_style(self):
+        if self._is_active:
+            self.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: #2563EB;
+                    color: #FFFFFF;
+                    border: none;
+                    border-radius: 8px;
+                    padding: 10px 20px;
+                    font-size: 14px;
+                    font-weight: 600;
+                }}
+            """)
+        else:
+            self.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: #F1F5F9;
+                    color: #475569;
+                    border: none;
+                    border-radius: 8px;
+                    padding: 10px 20px;
+                    font-size: 14px;
+                    font-weight: 500;
+                }}
+                QPushButton:hover {{
+                    background-color: #E2E8F0;
+                    color: #0F172A;
+                }}
+            """)
 
 
 class AddSeatDialog(BaseDialog):
@@ -31,66 +103,120 @@ class AddSeatDialog(BaseDialog):
     def _init_form(self):
         layout = self.get_content_layout()
         
-        form_layout = QFormLayout()
+        form_layout = QVBoxLayout()
         form_layout.setSpacing(16)
-        form_layout.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
         
+        zone_row = QHBoxLayout()
         zone_label = QLabel("分区：")
+        zone_label.setStyleSheet(f"""
+            font-size: 14px;
+            color: #475569;
+            font-weight: 500;
+        """)
+        zone_row.addWidget(zone_label)
+        
         self._zone_combo = QComboBox()
         self._zone_combo.addItems(self._zone_list)
         self._zone_combo.setEditable(True)
-        form_layout.addRow(zone_label, self._zone_combo)
+        self._zone_combo.setMinimumWidth(180)
+        zone_row.addWidget(self._zone_combo)
+        zone_row.addStretch()
+        form_layout.addLayout(zone_row)
         
+        seat_row = QHBoxLayout()
         seat_label = QLabel("座位编号：")
+        seat_label.setStyleSheet(f"""
+            font-size: 14px;
+            color: #475569;
+            font-weight: 500;
+        """)
+        seat_row.addWidget(seat_label)
+        
         self._seat_edit = QLineEdit()
         self._seat_edit.setPlaceholderText("例如：A-01")
-        form_layout.addRow(seat_label, self._seat_edit)
+        self._seat_edit.setMinimumWidth(180)
+        seat_row.addWidget(self._seat_edit)
+        seat_row.addStretch()
+        form_layout.addLayout(seat_row)
+        
+        pos_row = QHBoxLayout()
         
         row_label = QLabel("行号：")
+        row_label.setStyleSheet(f"""
+            font-size: 14px;
+            color: #475569;
+            font-weight: 500;
+        """)
+        pos_row.addWidget(row_label)
+        
         self._row_spin = QSpinBox()
         self._row_spin.setMinimum(1)
         self._row_spin.setMaximum(99)
         self._row_spin.setValue(1)
-        form_layout.addRow(row_label, self._row_spin)
+        self._row_spin.setMinimumWidth(100)
+        pos_row.addWidget(self._row_spin)
+        
+        pos_row.addSpacing(20)
         
         col_label = QLabel("列号：")
+        col_label.setStyleSheet(f"""
+            font-size: 14px;
+            color: #475569;
+            font-weight: 500;
+        """)
+        pos_row.addWidget(col_label)
+        
         self._col_spin = QSpinBox()
         self._col_spin.setMinimum(1)
         self._col_spin.setMaximum(99)
         self._col_spin.setValue(1)
-        form_layout.addRow(col_label, self._col_spin)
+        self._col_spin.setMinimumWidth(100)
+        pos_row.addWidget(self._col_spin)
         
+        pos_row.addStretch()
+        form_layout.addLayout(pos_row)
+        
+        batch_row = QHBoxLayout()
         batch_label = QLabel("批量添加：")
-        batch_widget = QWidget()
-        batch_layout = QHBoxLayout(batch_widget)
-        batch_layout.setContentsMargins(0, 0, 0, 0)
-        batch_layout.setSpacing(8)
+        batch_label.setStyleSheet(f"""
+            font-size: 14px;
+            color: #475569;
+            font-weight: 500;
+        """)
+        batch_row.addWidget(batch_label)
         
         self._batch_check = QPushButton("批量添加")
         self._batch_check.setObjectName("SecondaryBtn")
         self._batch_check.setCursor(Qt.PointingHandCursor)
         self._batch_check.setCheckable(True)
         self._batch_check.clicked.connect(self._toggle_batch)
+        self._batch_check.setMinimumWidth(100)
+        batch_row.addWidget(self._batch_check)
         
-        batch_layout.addWidget(self._batch_check)
-        batch_layout.addWidget(QLabel("数量："))
+        batch_row.addSpacing(12)
+        
+        count_label = QLabel("数量：")
+        count_label.setStyleSheet(f"color: #475569; font-size: 14px;")
+        batch_row.addWidget(count_label)
+        
         self._batch_count = QSpinBox()
         self._batch_count.setMinimum(1)
         self._batch_count.setMaximum(20)
         self._batch_count.setValue(1)
         self._batch_count.setEnabled(False)
-        batch_layout.addWidget(self._batch_count)
-        batch_layout.addStretch()
+        self._batch_count.setMinimumWidth(80)
+        batch_row.addWidget(self._batch_count)
         
-        form_layout.addRow(batch_label, batch_widget)
+        batch_row.addStretch()
+        form_layout.addLayout(batch_row)
         
         layout.addLayout(form_layout)
         
         self._hint_label = QLabel("提示：座位编号、行号和列号用于在界面上定位座位")
         self._hint_label.setStyleSheet(f"""
             font-size: 12px;
-            color: {COLORS["text_tertiary"]};
-            padding: 4px;
+            color: #94A3B8;
+            padding-top: 8px;
         """)
         layout.addWidget(self._hint_label)
         
@@ -133,16 +259,39 @@ class AdminPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._seats: List[Dict] = []
+        self._current_tab = 0
         self._init_ui()
         self.refresh()
     
     def _init_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 24, 32, 24)
+        layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(20)
         
-        stats_layout = QHBoxLayout()
-        stats_layout.setSpacing(16)
+        stats_card = CardFrame()
+        stats_inner_layout = QVBoxLayout(stats_card)
+        stats_inner_layout.setContentsMargins(20, 16, 20, 16)
+        stats_inner_layout.setSpacing(16)
+        
+        stats_header = QHBoxLayout()
+        stats_title = SectionTitle("今日统计概览")
+        stats_header.addWidget(stats_title)
+        stats_header.addStretch()
+        stats_inner_layout.addLayout(stats_header)
+        
+        stats_separator = QFrame()
+        stats_separator.setFrameShape(QFrame.HLine)
+        stats_separator.setStyleSheet(f"""
+            QFrame {{
+                background-color: {COLORS["border_color"]};
+                border: none;
+                max-height: 1px;
+            }}
+        """)
+        stats_inner_layout.addWidget(stats_separator)
+        
+        stats_row_layout = QHBoxLayout()
+        stats_row_layout.setSpacing(16)
         
         self._stat_today_total = StatCard("今日预约", "0", "📅", COLORS["primary"])
         self._stat_today_checkin = StatCard("今日签到", "0", "✅", COLORS["success"])
@@ -151,54 +300,77 @@ class AdminPage(QWidget):
         self._stat_total_seats = StatCard("总座位数", "0", "🪑", COLORS["text_secondary"])
         self._stat_locked = StatCard("已锁定", "0", "🔒", COLORS["danger"])
         
-        stats_layout.addWidget(self._stat_today_total)
-        stats_layout.addWidget(self._stat_today_checkin)
-        stats_layout.addWidget(self._stat_today_timeout)
-        stats_layout.addWidget(self._stat_current_use)
-        stats_layout.addWidget(self._stat_total_seats)
-        stats_layout.addWidget(self._stat_locked)
-        stats_layout.addStretch()
+        stats_row_layout.addWidget(self._stat_today_total)
+        stats_row_layout.addWidget(self._stat_today_checkin)
+        stats_row_layout.addWidget(self._stat_today_timeout)
+        stats_row_layout.addWidget(self._stat_current_use)
+        stats_row_layout.addWidget(self._stat_total_seats)
+        stats_row_layout.addWidget(self._stat_locked)
+        stats_row_layout.addStretch()
         
-        layout.addLayout(stats_layout)
+        stats_inner_layout.addLayout(stats_row_layout)
+        layout.addWidget(stats_card)
         
-        self._tabs = QTabWidget()
-        self._tabs.setStyleSheet(f"""
-            QTabWidget::pane {{
-                border: 1px solid {COLORS["border_color"]};
-                border-radius: 8px;
-                background-color: {COLORS["bg_primary"]};
-            }}
-            QTabBar::tab {{
-                background-color: {COLORS["bg_tertiary"]};
-                color: {COLORS["text_secondary"]};
-                padding: 12px 24px;
-                border-top-left-radius: 8px;
-                border-top-right-radius: 8px;
-                margin-right: 4px;
-                font-size: 14px;
-            }}
-            QTabBar::tab:selected {{
-                background-color: {COLORS["bg_primary"]};
-                color: {COLORS["primary"]};
-                font-weight: bold;
-            }}
-            QTabBar::tab:hover:!selected {{
+        tab_card = CardFrame()
+        tab_inner_layout = QVBoxLayout(tab_card)
+        tab_inner_layout.setContentsMargins(0, 0, 0, 0)
+        tab_inner_layout.setSpacing(0)
+        
+        tab_header = QHBoxLayout()
+        tab_header.setContentsMargins(20, 16, 20, 12)
+        
+        self._tab_seats = TabButton("座位管理", "🪑")
+        self._tab_seats.set_active(True)
+        self._tab_seats.clicked.connect(lambda: self._switch_tab(0))
+        
+        self._tab_tools = TabButton("管理工具", "⚙️")
+        self._tab_tools.clicked.connect(lambda: self._switch_tab(1))
+        
+        tab_header.addWidget(self._tab_seats)
+        tab_header.addWidget(self._tab_tools)
+        tab_header.addStretch()
+        
+        tab_inner_layout.addLayout(tab_header)
+        
+        tab_separator = QFrame()
+        tab_separator.setFrameShape(QFrame.HLine)
+        tab_separator.setStyleSheet(f"""
+            QFrame {{
                 background-color: {COLORS["border_color"]};
+                border: none;
+                max-height: 1px;
+            }}
+        """)
+        tab_inner_layout.addWidget(tab_separator)
+        
+        self._tab_stack = QStackedWidget()
+        self._tab_stack.setStyleSheet(f"""
+            QStackedWidget {{
+                background-color: {COLORS["bg_primary"]};
+                border: none;
             }}
         """)
         
         self._seats_tab = self._create_seats_tab()
         self._tools_tab = self._create_tools_tab()
         
-        self._tabs.addTab(self._seats_tab, "  座位管理  ")
-        self._tabs.addTab(self._tools_tab, "  管理工具  ")
+        self._tab_stack.addWidget(self._seats_tab)
+        self._tab_stack.addWidget(self._tools_tab)
         
-        layout.addWidget(self._tabs, 1)
+        tab_inner_layout.addWidget(self._tab_stack, 1)
+        
+        layout.addWidget(tab_card, 1)
+    
+    def _switch_tab(self, index: int):
+        self._current_tab = index
+        self._tab_seats.set_active(index == 0)
+        self._tab_tools.set_active(index == 1)
+        self._tab_stack.setCurrentIndex(index)
     
     def _create_seats_tab(self) -> QWidget:
         widget = QWidget()
         layout = QVBoxLayout(widget)
-        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setContentsMargins(20, 16, 20, 20)
         layout.setSpacing(16)
         
         toolbar = QHBoxLayout()
@@ -208,26 +380,34 @@ class AdminPage(QWidget):
         self._add_seat_btn.setObjectName("PrimaryBtn")
         self._add_seat_btn.setCursor(Qt.PointingHandCursor)
         self._add_seat_btn.clicked.connect(self._add_seat)
+        self._add_seat_btn.setMinimumWidth(110)
+        self._add_seat_btn.setMinimumHeight(36)
         toolbar.addWidget(self._add_seat_btn)
         
         toolbar.addStretch()
         
-        self._lock_btn = QPushButton("锁定选中")
+        self._lock_btn = QPushButton("🔒 锁定选中")
         self._lock_btn.setObjectName("WarningBtn")
         self._lock_btn.setCursor(Qt.PointingHandCursor)
         self._lock_btn.clicked.connect(self._lock_selected)
+        self._lock_btn.setMinimumWidth(100)
+        self._lock_btn.setMinimumHeight(34)
         toolbar.addWidget(self._lock_btn)
         
-        self._unlock_btn = QPushButton("解锁选中")
+        self._unlock_btn = QPushButton("🔓 解锁选中")
         self._unlock_btn.setObjectName("SuccessBtn")
         self._unlock_btn.setCursor(Qt.PointingHandCursor)
         self._unlock_btn.clicked.connect(self._unlock_selected)
+        self._unlock_btn.setMinimumWidth(100)
+        self._unlock_btn.setMinimumHeight(34)
         toolbar.addWidget(self._unlock_btn)
         
-        self._delete_btn = QPushButton("删除选中")
+        self._delete_btn = QPushButton("🗑️ 删除选中")
         self._delete_btn.setObjectName("DangerBtn")
         self._delete_btn.setCursor(Qt.PointingHandCursor)
         self._delete_btn.clicked.connect(self._delete_selected)
+        self._delete_btn.setMinimumWidth(100)
+        self._delete_btn.setMinimumHeight(34)
         toolbar.addWidget(self._delete_btn)
         
         layout.addLayout(toolbar)
@@ -239,15 +419,45 @@ class AdminPage(QWidget):
         ])
         self._seats_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self._seats_table.setSelectionMode(QAbstractItemView.SingleSelection)
-        self._seats_table.setAlternatingRowColors(True)
-        self._seats_table.verticalHeader().setDefaultSectionSize(44)
+        self._seats_table.setAlternatingRowColors(False)
+        self._seats_table.verticalHeader().setDefaultSectionSize(52)
         self._seats_table.horizontalHeader().setStretchLastSection(True)
+        self._seats_table.setShowGrid(False)
+        self._seats_table.verticalHeader().setVisible(False)
         
-        self._seats_table.setColumnWidth(0, 50)
-        self._seats_table.setColumnWidth(1, 100)
-        self._seats_table.setColumnWidth(2, 80)
-        self._seats_table.setColumnWidth(3, 100)
+        self._seats_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Fixed)
+        self._seats_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Fixed)
+        self._seats_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Fixed)
+        self._seats_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Fixed)
+        self._seats_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.Fixed)
+        
+        self._seats_table.setColumnWidth(0, 70)
+        self._seats_table.setColumnWidth(1, 120)
+        self._seats_table.setColumnWidth(2, 100)
+        self._seats_table.setColumnWidth(3, 120)
         self._seats_table.setColumnWidth(4, 100)
+        
+        self._seats_table.setStyleSheet(f"""
+            QTableWidget {{
+                background-color: #FFFFFF;
+                border: 1px solid #E2E8F0;
+                border-radius: 12px;
+                outline: none;
+            }}
+            QTableWidget::item {{
+                padding: 14px 16px;
+                border-bottom: 1px solid #F1F5F9;
+                font-size: 14px;
+                color: #0F172A;
+            }}
+            QTableWidget::item:selected {{
+                background-color: #EFF6FF;
+                color: #0F172A;
+            }}
+            QTableWidget::item:hover {{
+                background-color: #F8FAFC;
+            }}
+        """)
         
         layout.addWidget(self._seats_table, 1)
         
@@ -256,44 +466,59 @@ class AdminPage(QWidget):
     def _create_tools_tab(self) -> QWidget:
         widget = QWidget()
         layout = QVBoxLayout(widget)
-        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setContentsMargins(20, 16, 20, 20)
         layout.setSpacing(20)
         
-        tool_group = QGroupBox("数据管理")
-        tool_layout = QVBoxLayout(tool_group)
-        tool_layout.setContentsMargins(20, 20, 20, 20)
-        tool_layout.setSpacing(16)
+        tool_card = CardFrame()
+        tool_inner_layout = QVBoxLayout(tool_card)
+        tool_inner_layout.setContentsMargins(20, 20, 20, 20)
+        tool_inner_layout.setSpacing(16)
+        
+        tool_header = QHBoxLayout()
+        tool_title = SectionTitle("数据管理工具")
+        tool_header.addWidget(tool_title)
+        tool_header.addStretch()
+        tool_inner_layout.addLayout(tool_header)
         
         hint_label = QLabel("这些工具可以帮助您管理系统数据，请谨慎操作。")
-        hint_label.setStyleSheet(f"color: {COLORS['text_secondary']}; font-size: 13px;")
-        tool_layout.addWidget(hint_label)
+        hint_label.setStyleSheet(f"""
+            font-size: 14px;
+            color: #64748B;
+            padding-bottom: 8px;
+        """)
+        tool_inner_layout.addWidget(hint_label)
         
         buttons_layout = QHBoxLayout()
         buttons_layout.setSpacing(16)
         
-        refresh_data_btn = QPushButton("刷新所有状态")
+        refresh_data_btn = QPushButton("🔄 刷新所有状态")
         refresh_data_btn.setObjectName("PrimaryBtn")
         refresh_data_btn.setCursor(Qt.PointingHandCursor)
         refresh_data_btn.clicked.connect(self._refresh_all_states)
+        refresh_data_btn.setMinimumWidth(140)
+        refresh_data_btn.setMinimumHeight(40)
         buttons_layout.addWidget(refresh_data_btn)
         
-        gen_sample_btn = QPushButton("生成示例数据")
+        gen_sample_btn = QPushButton("📊 生成示例数据")
         gen_sample_btn.setObjectName("SecondaryBtn")
         gen_sample_btn.setCursor(Qt.PointingHandCursor)
         gen_sample_btn.clicked.connect(self._generate_sample_data)
+        gen_sample_btn.setMinimumWidth(140)
+        gen_sample_btn.setMinimumHeight(40)
         buttons_layout.addWidget(gen_sample_btn)
         
-        clear_data_btn = QPushButton("清空所有数据")
+        clear_data_btn = QPushButton("🗑️ 清空所有数据")
         clear_data_btn.setObjectName("DangerBtn")
         clear_data_btn.setCursor(Qt.PointingHandCursor)
         clear_data_btn.clicked.connect(self._clear_all_data)
+        clear_data_btn.setMinimumWidth(140)
+        clear_data_btn.setMinimumHeight(40)
         buttons_layout.addWidget(clear_data_btn)
         
         buttons_layout.addStretch()
-        tool_layout.addLayout(buttons_layout)
+        tool_inner_layout.addLayout(buttons_layout)
         
-        layout.addWidget(tool_group)
-        layout.addStretch()
+        layout.addWidget(tool_card)
         
         return widget
     
@@ -319,63 +544,89 @@ class AdminPage(QWidget):
             id_item = QTableWidgetItem(str(seat.get('id', '')))
             id_item.setData(Qt.UserRole, seat.get('id'))
             id_item.setTextAlignment(Qt.AlignCenter)
+            id_item.setForeground(QColor("#64748B"))
             self._seats_table.setItem(row_idx, 0, id_item)
             
             seat_num = QTableWidgetItem(seat.get('seat_number', ''))
             seat_num.setTextAlignment(Qt.AlignCenter)
+            seat_num.setForeground(QColor("#0F172A"))
+            seat_num.setFont(QFont("Microsoft YaHei", weight=QFont.Medium))
             self._seats_table.setItem(row_idx, 1, seat_num)
             
             zone = QTableWidgetItem(seat.get('zone', 'A区'))
             zone.setTextAlignment(Qt.AlignCenter)
+            zone.setForeground(QColor("#475569"))
             self._seats_table.setItem(row_idx, 2, zone)
             
             pos = f"{seat.get('row_num', 1)}排{seat.get('col_num', 1)}座"
             pos_item = QTableWidgetItem(pos)
             pos_item.setTextAlignment(Qt.AlignCenter)
+            pos_item.setForeground(QColor("#475569"))
             self._seats_table.setItem(row_idx, 3, pos_item)
             
             is_locked = seat.get('is_locked', 0)
-            status_text = "已锁定" if is_locked else "正常"
-            status_item = QTableWidgetItem(status_text)
-            status_item.setTextAlignment(Qt.AlignCenter)
+            
+            status_widget = QWidget()
+            status_layout = QHBoxLayout(status_widget)
+            status_layout.setContentsMargins(10, 8, 10, 8)
+            status_layout.setAlignment(Qt.AlignCenter)
+            
             if is_locked:
-                status_item.setForeground(QColor(COLORS["danger"]))
-            self._seats_table.setItem(row_idx, 4, status_item)
+                status_label = QLabel("已锁定")
+                status_label.setObjectName("StatusBadge")
+                status_label.setAlignment(Qt.AlignCenter)
+                status_label.setMinimumWidth(70)
+                status_label.setStyleSheet(f"""
+                    #StatusBadge {{
+                        background-color: #FEE2E2;
+                        color: #991B1B;
+                        border: 2px solid #EF4444;
+                        border-radius: 16px;
+                        padding: 6px 16px;
+                        font-size: 13px;
+                        font-weight: 600;
+                    }}
+                """)
+            else:
+                status_label = QLabel("正常")
+                status_label.setObjectName("StatusBadge")
+                status_label.setAlignment(Qt.AlignCenter)
+                status_label.setMinimumWidth(70)
+                status_label.setStyleSheet(f"""
+                    #StatusBadge {{
+                        background-color: #D1FAE5;
+                        color: #065F46;
+                        border: 2px solid #10B981;
+                        border-radius: 16px;
+                        padding: 6px 16px;
+                        font-size: 13px;
+                        font-weight: 600;
+                    }}
+                """)
+            
+            status_layout.addWidget(status_label)
+            self._seats_table.setCellWidget(row_idx, 4, status_widget)
             
             action_widget = QWidget()
             action_layout = QHBoxLayout(action_widget)
-            action_layout.setContentsMargins(4, 4, 4, 4)
-            action_layout.setSpacing(8)
+            action_layout.setContentsMargins(10, 8, 10, 8)
+            action_layout.setSpacing(10)
             action_layout.setAlignment(Qt.AlignCenter)
             
             if is_locked:
                 unlock_btn = QPushButton("解锁")
-                unlock_btn.setObjectName("SmallBtn")
-                unlock_btn.setStyleSheet(f"""
-                    #SmallBtn {{
-                        background-color: {COLORS["success"]};
-                        color: white;
-                    }}
-                    #SmallBtn:hover {{
-                        background-color: {COLORS["success_hover"]};
-                    }}
-                """)
+                unlock_btn.setObjectName("SuccessBtn")
                 unlock_btn.setCursor(Qt.PointingHandCursor)
+                unlock_btn.setMinimumWidth(70)
+                unlock_btn.setMinimumHeight(32)
                 unlock_btn.clicked.connect(lambda checked, s=seat: self._toggle_lock(s, False))
                 action_layout.addWidget(unlock_btn)
             else:
                 lock_btn = QPushButton("锁定")
-                lock_btn.setObjectName("SmallBtn")
-                lock_btn.setStyleSheet(f"""
-                    #SmallBtn {{
-                        background-color: {COLORS["warning"]};
-                        color: white;
-                    }}
-                    #SmallBtn:hover {{
-                        background-color: {COLORS["warning_hover"]};
-                    }}
-                """)
+                lock_btn.setObjectName("WarningBtn")
                 lock_btn.setCursor(Qt.PointingHandCursor)
+                lock_btn.setMinimumWidth(70)
+                lock_btn.setMinimumHeight(32)
                 lock_btn.clicked.connect(lambda checked, s=seat: self._toggle_lock(s, True))
                 action_layout.addWidget(lock_btn)
             
