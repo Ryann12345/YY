@@ -289,13 +289,13 @@ class RecordsPage(QWidget):
         self._table.horizontalHeader().setSectionResizeMode(7, QHeaderView.Fixed)
         
         self._table.setColumnWidth(0, 60)
-        self._table.setColumnWidth(1, 100)
-        self._table.setColumnWidth(2, 110)
-        self._table.setColumnWidth(3, 130)
-        self._table.setColumnWidth(4, 110)
-        self._table.setColumnWidth(5, 160)
-        self._table.setColumnWidth(6, 110)
-        self._table.setColumnWidth(7, 150)
+        self._table.setColumnWidth(1, 90)
+        self._table.setColumnWidth(2, 100)
+        self._table.setColumnWidth(3, 120)
+        self._table.setColumnWidth(4, 100)
+        self._table.setColumnWidth(5, 140)
+        self._table.setColumnWidth(6, 130)
+        self._table.setColumnWidth(7, 140)
         
         self._table.setStyleSheet(f"""
             QTableWidget {{
@@ -407,13 +407,14 @@ class RecordsPage(QWidget):
             
             status_widget = QWidget()
             status_layout = QHBoxLayout(status_widget)
-            status_layout.setContentsMargins(10, 8, 10, 8)
+            status_layout.setContentsMargins(8, 6, 8, 6)
             status_layout.setAlignment(Qt.AlignCenter)
             
             status_label = QLabel(status_display)
             status_label.setObjectName("StatusBadge")
             status_label.setAlignment(Qt.AlignCenter)
-            status_label.setMinimumWidth(70)
+            status_label.setMinimumWidth(85)
+            status_label.setMinimumHeight(30)
             status_label.setStyleSheet(get_status_badge_style(status))
             status_layout.addWidget(status_label)
             
@@ -431,14 +432,14 @@ class RecordsPage(QWidget):
             
             action_widget = QWidget()
             action_layout = QHBoxLayout(action_widget)
-            action_layout.setContentsMargins(10, 8, 10, 8)
+            action_layout.setContentsMargins(8, 6, 8, 6)
             action_layout.setAlignment(Qt.AlignCenter)
             action_layout.setSpacing(10)
             
             detail_btn = QPushButton("详情")
             detail_btn.setObjectName("SecondaryBtn")
             detail_btn.setCursor(Qt.PointingHandCursor)
-            detail_btn.setMinimumWidth(70)
+            detail_btn.setMinimumWidth(80)
             detail_btn.setMinimumHeight(32)
             detail_btn.clicked.connect(lambda checked, r=record: self._show_detail(r))
             action_layout.addWidget(detail_btn)

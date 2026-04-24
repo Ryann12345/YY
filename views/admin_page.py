@@ -431,11 +431,11 @@ class AdminPage(QWidget):
         self._seats_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Fixed)
         self._seats_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.Fixed)
         
-        self._seats_table.setColumnWidth(0, 70)
-        self._seats_table.setColumnWidth(1, 120)
-        self._seats_table.setColumnWidth(2, 100)
-        self._seats_table.setColumnWidth(3, 120)
-        self._seats_table.setColumnWidth(4, 100)
+        self._seats_table.setColumnWidth(0, 60)
+        self._seats_table.setColumnWidth(1, 110)
+        self._seats_table.setColumnWidth(2, 80)
+        self._seats_table.setColumnWidth(3, 100)
+        self._seats_table.setColumnWidth(4, 120)
         
         self._seats_table.setStyleSheet(f"""
             QTableWidget {{
@@ -568,21 +568,22 @@ class AdminPage(QWidget):
             
             status_widget = QWidget()
             status_layout = QHBoxLayout(status_widget)
-            status_layout.setContentsMargins(10, 8, 10, 8)
+            status_layout.setContentsMargins(8, 6, 8, 6)
             status_layout.setAlignment(Qt.AlignCenter)
             
             if is_locked:
                 status_label = QLabel("已锁定")
                 status_label.setObjectName("StatusBadge")
                 status_label.setAlignment(Qt.AlignCenter)
-                status_label.setMinimumWidth(70)
+                status_label.setMinimumWidth(75)
+                status_label.setMinimumHeight(30)
                 status_label.setStyleSheet(f"""
                     #StatusBadge {{
                         background-color: #FEE2E2;
                         color: #991B1B;
                         border: 2px solid #EF4444;
                         border-radius: 16px;
-                        padding: 6px 16px;
+                        padding: 6px 14px;
                         font-size: 13px;
                         font-weight: 600;
                     }}
@@ -591,14 +592,15 @@ class AdminPage(QWidget):
                 status_label = QLabel("正常")
                 status_label.setObjectName("StatusBadge")
                 status_label.setAlignment(Qt.AlignCenter)
-                status_label.setMinimumWidth(70)
+                status_label.setMinimumWidth(75)
+                status_label.setMinimumHeight(30)
                 status_label.setStyleSheet(f"""
                     #StatusBadge {{
                         background-color: #D1FAE5;
                         color: #065F46;
                         border: 2px solid #10B981;
                         border-radius: 16px;
-                        padding: 6px 16px;
+                        padding: 6px 14px;
                         font-size: 13px;
                         font-weight: 600;
                     }}
@@ -609,7 +611,7 @@ class AdminPage(QWidget):
             
             action_widget = QWidget()
             action_layout = QHBoxLayout(action_widget)
-            action_layout.setContentsMargins(10, 8, 10, 8)
+            action_layout.setContentsMargins(8, 6, 8, 6)
             action_layout.setSpacing(10)
             action_layout.setAlignment(Qt.AlignCenter)
             
@@ -617,7 +619,7 @@ class AdminPage(QWidget):
                 unlock_btn = QPushButton("解锁")
                 unlock_btn.setObjectName("SuccessBtn")
                 unlock_btn.setCursor(Qt.PointingHandCursor)
-                unlock_btn.setMinimumWidth(70)
+                unlock_btn.setMinimumWidth(75)
                 unlock_btn.setMinimumHeight(32)
                 unlock_btn.clicked.connect(lambda checked, s=seat: self._toggle_lock(s, False))
                 action_layout.addWidget(unlock_btn)
@@ -625,7 +627,7 @@ class AdminPage(QWidget):
                 lock_btn = QPushButton("锁定")
                 lock_btn.setObjectName("WarningBtn")
                 lock_btn.setCursor(Qt.PointingHandCursor)
-                lock_btn.setMinimumWidth(70)
+                lock_btn.setMinimumWidth(75)
                 lock_btn.setMinimumHeight(32)
                 lock_btn.clicked.connect(lambda checked, s=seat: self._toggle_lock(s, True))
                 action_layout.addWidget(lock_btn)
